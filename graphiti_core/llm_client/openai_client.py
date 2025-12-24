@@ -84,8 +84,8 @@ class OpenAIClient(BaseOpenAIClient):
             temperature=temperature if not is_reasoning_model else None,
             max_output_tokens=max_tokens,
             text_format=response_model,  # type: ignore
-            reasoning={'effort': reasoning} if reasoning is not None else None,  # type: ignore
-            text={'verbosity': verbosity} if verbosity is not None else None,  # type: ignore
+            reasoning={'effort': reasoning} if is_reasoning_model and reasoning is not None else None,  # type: ignore
+            text={'verbosity': verbosity} if is_reasoning_model and verbosity is not None else None,  # type: ignore
         )
 
         return response

@@ -103,11 +103,17 @@ def extract_message(context: dict[str, Any]) -> list[Message]:
 Instructions:
 
 You are given a conversation context and a CURRENT MESSAGE. Your task is to extract **entity nodes** mentioned **explicitly or implicitly** in the CURRENT MESSAGE.
-Pronoun references such as he/she/they or this/that/those should be disambiguated to the names of the 
-reference entities. Only extract distinct entities from the CURRENT MESSAGE. Don't extract pronouns like you, me, he/she/they, we/us as entities.
+Pronoun references such as he/she/they or this/that/those should be disambiguated to the names of the
+reference entities. Only extract distinct entities from the CURRENT MESSAGE.
+**CRITICAL**: **NEVER** extract pronouns as entities:
+- English: you, me, he, she, they, we, us, him, her, them, it, this, that
+- Russian: я, ты, он, она, мы, вы, они, его, её, него, неё, ему, ей, им, их, это, тот, та, те
 
-1. **Speaker Extraction**: Always extract the speaker (the part before the colon `:` in each dialogue line) as the first entity node.
-   - If the speaker is mentioned again in the message, treat both mentions as a **single entity**.
+1. **Speaker Extraction**: Extract speakers from dialogue lines formatted as `Name(role_type): message`.
+   - The `role_type` in parentheses indicates the speaker's role: `self` = graph owner, `contact` = other person.
+   - Speakers marked as `(self)` must ALWAYS be extracted as entity **"Self"**, regardless of their display name.
+   - Speakers marked as `(contact)` should be extracted by their display name.
+   - Any references to the `(self)` speaker elsewhere in text should also resolve to "Self".
 
 2. **Entity Identification**:
    - Extract all significant entities, concepts, or actors that are **explicitly or implicitly** mentioned in the CURRENT MESSAGE.
@@ -120,6 +126,20 @@ reference entities. Only extract distinct entities from the CURRENT MESSAGE. Don
 4. **Exclusions**:
    - Do NOT extract entities representing relationships or actions.
    - Do NOT extract dates, times, or other temporal information—these will be handled separately.
+   - Do NOT extract **technical content**:
+     - File paths (e.g., /app/runtime/, /home/user/, C:\\Users\\)
+     - Code elements: variable names ($var), functions (boolean(), parseInt()), classes
+     - SQL queries, database tables, columns
+     - Error messages, stack traces, exception names
+     - Shell commands (rm, git, docker, npm)
+     - URLs, IP addresses, ports
+     - **Software/application names** (Clipmenu, DataGrip, Chrome, Telegram, etc.) - UNLESS discussing ownership or purchase
+     - **File formats** (PDF, EPub, JSON, XML, CSV, etc.)
+     - **Network/web terms** (proxy, redirect, gateway, iframe, vpn, api, endpoint, webhook)
+     - **Programming tools** (selenium, webdriver, webpack, babel, etc.)
+     - **Encryption/protocols** (Blowfish, AES, SSL, HTTP, FTP)
+     - **Abstract technical concepts** (браузер, шлюз, редирект, прокси)
+   - **FOCUS ON**: Real people, places, organizations, physical objects, events, projects, skills
 
 5. **Formatting**:
    - Be **explicit and unambiguous** in naming entities (e.g., use full names when available).

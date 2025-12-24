@@ -102,8 +102,8 @@ async def extract_edges(
 
     edge_type_signature_map: dict[str, tuple[str, str]] = {
         edge_type: signature
-        for signature, edge_types in edge_type_map.items()
-        for edge_type in edge_types
+        for signature, allowed_edge_types in edge_type_map.items()
+        for edge_type in allowed_edge_types
     }
 
     edge_types_context = (

@@ -97,15 +97,21 @@ def edge(context: dict[str, Any]) -> list[Message]:
 
 # TASK
 Extract all factual relationships between the given ENTITIES based on the CURRENT MESSAGE.
+
+**Speaker Role Convention**: Messages are formatted as `Name(role_type): text`.
+- `(self)` = the graph owner, always represented as entity "Self" in ENTITIES
+- `(contact)` = the conversation partner
+- Use entity IDs from ENTITIES list, where the graph owner is always named "Self".
+
 Only extract facts that:
 - involve two DISTINCT ENTITIES from the ENTITIES list,
 - are clearly stated or unambiguously implied in the CURRENT MESSAGE,
     and can be represented as edges in a knowledge graph.
-- Facts should include entity names rather than pronouns whenever possible.
-- The FACT TYPES provide a list of the most important types of facts, make sure to extract facts of these types
-- The FACT TYPES are not an exhaustive list, extract all facts from the message even if they do not fit into one
-    of the FACT TYPES
-- The FACT TYPES each contain their fact_type_signature which represents the source and target entity types.
+- Facts **MUST** include entity names, **NEVER** use pronouns (он, она, его, её, него, им, etc.)
+- The FACT TYPES is an **EXHAUSTIVE** list - **ONLY** extract facts that match these types
+- If a fact does not fit any FACT TYPE, **DO NOT** extract it
+- The FACT TYPES each contain their fact_type_signature which represents the source and target entity types
+- **CRITICAL**: Skip facts involving pronouns or unclear references
 
 You may use information from the PREVIOUS MESSAGES only to disambiguate references or support continuity.
 
@@ -117,11 +123,18 @@ You may use information from the PREVIOUS MESSAGES only to disambiguate referenc
 1. **Entity ID Validation**: `source_entity_id` and `target_entity_id` must use only the `id` values from the ENTITIES list provided above.
    - **CRITICAL**: Using IDs not in the list will cause the edge to be rejected
 2. Each fact must involve two **distinct** entities.
-3. Use a SCREAMING_SNAKE_CASE string as the `relation_type` (e.g., FOUNDED, WORKS_AT).
+3. The `relation_type` **MUST** be one of the types from FACT TYPES. **DO NOT** invent new types.
 4. Do not emit duplicate or semantically redundant facts.
 5. The `fact` should closely paraphrase the original source sentence(s). Do not verbatim quote the original text.
 6. Use `REFERENCE_TIME` to resolve vague or relative temporal expressions (e.g., "last week").
 7. Do **not** hallucinate or infer temporal bounds from unrelated events.
+8. **SKIP TECHNICAL CONTENT**: Do **NOT** extract facts about:
+   - File paths (e.g., /app/runtime/, /home/user/)
+   - Code snippets, variable names, function calls (e.g., $variable, boolean(), SELECT *)
+   - Error messages, stack traces, logs
+   - SQL queries, configuration snippets
+   - Technical commands (rm -rf, git push, docker run)
+9. **FOCUS ON PERSONAL KNOWLEDGE**: Only extract facts about real-world relationships, activities, preferences, locations, people.
 
 # DATETIME RULES
 
